@@ -18,6 +18,7 @@ import java.util.Date
 import java.util.Locale
 import kotlin.random.Random
 
+// Clicks the date tile that matches the date in the page URL (e.g. .../20261223 -> "WED 23 DEC").
 private val DATE_JS = """
 (function(){
   var m = location.pathname.match(/(\d{8})/);
@@ -107,7 +108,8 @@ class WatcherService : Service() {
                 val myToken = token
                 if (current == null || extracting) return
                 extracting = true
-              view?.evaluateJavascript(DATE_JS, null)
+                // select the date from the URL (the site defaults to the first date otherwise)
+                view?.evaluateJavascript(DATE_JS, null)
                 // give client-side rendering a few seconds
                 handler.postDelayed({
                     if (myToken == token) extractText()
@@ -152,8 +154,14 @@ class WatcherService : Service() {
     private fun extractText() {
         val item = current ?: return
         webView?.evaluateJavascript("(function(){return document.body ? document.body.innerText : ''})()") { raw ->
-            val text = raw ?: ""
-            val low = text.lowercase()
+            // evaluateJavascript returns a JSON string literal: decode it so \/ and \n become real characters
+            val decoded = try {
+                (org.json.JSONTokener(raw ?: "\"\"").nextValue() as? String) ?: ""
+            } catch (e: Exception) {
+                raw ?: ""
+            }
+            // lowercase and collapse all whitespace/newlines into single spaces
+            val low = decoded.lowercase().replace(Regex("\\s+"), " ")
             val venue = (prefs().getString("venue", "prasads") ?: "prasads").lowercase().trim()
             val fmt = (prefs().getString("format", "pcx") ?: "pcx").lowercase().trim()
             when {
@@ -163,7 +171,14 @@ class WatcherService : Service() {
                     val f = if (fmt.isNotEmpty() && low.contains(fmt)) " + ${fmt.uppercase()}" else ""
                     finishItem(item, "OPEN", "venue found$f")
                 }
-                else -> finishItem(item, "not open", "venue not listed yet")
+                else -> {
+                    // diagnostics: show what the app actually saw around "3d/" and "pcx"
+                    val a = low.indexOf("3d/")
+                    val b = low.indexOf("pcx")
+                    val sa = if (a >= 0) low.substring(maxOf(0, a - 15), minOf(low.length, a + 20)) else "none"
+                    val sb = if (b >= 0) low.substring(maxOf(0, b - 15), minOf(low.length, b + 15)) else "none"
+                    finishItem(item, "not open", "len=${low.length} dune=${low.contains("dune")} 3d/=[$sa] pcx=[$sb]")
+                }
             }
         }
     }
