@@ -107,10 +107,11 @@ class WatcherService : Service() {
                 val myToken = token
                 if (current == null || extracting) return
                 extracting = true
+              view?.evaluateJavascript(DATE_JS, null)
                 // give client-side rendering a few seconds
                 handler.postDelayed({
                     if (myToken == token) extractText()
-                }, 5000)
+                }, 8000)
             }
         }
         webView = wv
