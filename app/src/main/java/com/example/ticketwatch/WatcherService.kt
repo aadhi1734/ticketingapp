@@ -18,6 +18,27 @@ import java.util.Date
 import java.util.Locale
 import kotlin.random.Random
 
+private val DATE_JS = """
+(function(){
+  var m = location.pathname.match(/(\d{8})/);
+  if (!m) return;
+  var y = +m[1].slice(0,4), mo = +m[1].slice(4,6), d = +m[1].slice(6,8);
+  var dow = ['SUN','MON','TUE','WED','THU','FRI','SAT'][new Date(y, mo-1, d).getDay()];
+  var mon = ['JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC'][mo-1];
+  var want = dow + ' ' + d + ' ' + mon, tries = 0;
+  var t = setInterval(function(){
+    tries++;
+    var best = null, els = document.querySelectorAll('div,span,li,a,button');
+    for (var i = 0; i < els.length; i++) {
+      var s = (els[i].innerText || '').trim().replace(/\s+/g,' ').toUpperCase();
+      if (s === want && (!best || els[i].querySelectorAll('*').length < best.querySelectorAll('*').length)) best = els[i];
+    }
+    if (best) { best.click(); clearInterval(t); }
+    else if (tries >= 12) clearInterval(t);
+  }, 500);
+})()
+""".trimIndent()
+
 class WatcherService : Service() {
 
     companion object {
