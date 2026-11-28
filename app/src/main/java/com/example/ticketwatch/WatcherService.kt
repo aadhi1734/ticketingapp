@@ -172,12 +172,10 @@ class WatcherService : Service() {
                     finishItem(item, "OPEN", "venue found$f")
                 }
                 else -> {
-                    // diagnostics: show what the app actually saw around "3d/" and "pcx"
-                    val a = low.indexOf("3d/")
-                    val b = low.indexOf("pcx")
-                    val sa = if (a >= 0) low.substring(maxOf(0, a - 15), minOf(low.length, a + 20)) else "none"
-                    val sb = if (b >= 0) low.substring(maxOf(0, b - 15), minOf(low.length, b + 15)) else "none"
-                    finishItem(item, "not open", "len=${low.length} dune=${low.contains("dune")} 3d/=[$sa] pcx=[$sb]")
+                    // diagnostics: show the text the app actually read around the Avengers listing
+                    val i = low.indexOf("doomsday")
+                    val snip = if (i >= 0) low.substring(maxOf(0, i - 60), minOf(low.length, i + 450)) else "no-doomsday"
+                    finishItem(item, "not open", "len=${low.length} dune=${low.contains("dune")} :: $snip")
                 }
             }
         }
